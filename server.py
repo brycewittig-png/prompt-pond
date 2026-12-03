@@ -115,8 +115,8 @@ def _find_frontend_dist() -> Path | None:
     configured = os.environ.get("FRONTEND_DIST")
     candidates = [Path(configured)] if configured else []
     candidates += [
-        ROOT_DIR.parent / "frontend" / "dist",   # Vite default
-        ROOT_DIR.parent / "frontend" / "build",  # CRA-style output
+        ROOT_DIR / "frontend" / "dist",   # Vite default
+        ROOT_DIR / "frontend" / "build",  # CRA-style output
         ROOT_DIR / "dist",
     ]
     for candidate in candidates:
