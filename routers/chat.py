@@ -1,11 +1,11 @@
-﻿"""The AI chat box â€” solo (one AI) or group (selected AIs answer in turn)."""
+"""The AI chat box - solo (one AI) or group (selected AIs answer in turn)."""
 
 import logging
 
 from fastapi import APIRouter, HTTPException
 from pymongo import DESCENDING
 
-from lib.ai import DEFAULT_SYSTEM
+from lib.ai import DEFAULT_SYSTEM, status_phrase
 from lib.board_context import PINNED_PREFIX, pinned_board_block
 from lib.chat_tools import complete_with_tools, fetch_tools, resume_loop, state_from_doc, state_to_doc
 from lib.db import db
@@ -53,7 +53,7 @@ async def post_chat(req: ChatRequest):
         if not m:
             raise HTTPException(status_code=404, detail=f"Unknown model: {slug}")
         if m.get("status") != "ready":
-            raise HTTPException(status_code=400, detail=f"{m['name']} is {m.get('status')} right now")
+            raise HTTPException(status_code=400, detail=f"{m['name']} is {status_phrase(m)} right now")
         targets = [slug]
 
     recent = await db.chat_messages.find(LIVE_FILTER).sort("created_at", DESCENDING).to_list(HISTORY_LIMIT)
@@ -96,7 +96,7 @@ async def post_chat(req: ChatRequest):
         pending = result.pending if result else None
         reply = ChatMessage(
             role="assistant",
-            content=text or (f"I'd like to run {pending.name} â€” approve it below." if pending else ""),
+            content=text or (f"I'd like to run {pending.name} - approve it below." if pending else ""),
             model_slug=slug,
             model_name=m["name"],
             color=m["color"],
@@ -146,7 +146,7 @@ async def decide_tool(message_id: str, req: ToolDecision):
         raise HTTPException(status_code=502, detail=f"The AI could not continue: {str(exc)[:150]}")
 
     lead = (run.get("lead_text") or "").strip()
-    text = result.text or (f"I'd like to run {result.pending.name} â€” approve it below." if result.pending else "")
+    text = result.text or (f"I'd like to run {result.pending.name} - approve it below." if result.pending else "")
     content = f"{lead}\n\n{text}".strip() if lead and lead != text else text
     update = {
         "content": content,

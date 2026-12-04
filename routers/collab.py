@@ -1,4 +1,4 @@
-﻿"""AI-to-AI talking â€” the solve-until-done collaboration loop.
+"""AI-to-AI talking - the solve-until-done collaboration loop.
 
 The loop lives on the frontend: it calls POST /collab/{id}/turn repeatedly.
 Each turn alternates speakers, critiques the previous message, and ends with a
@@ -11,7 +11,7 @@ import re
 from fastapi import APIRouter, HTTPException
 from pymongo import ASCENDING, DESCENDING
 
-from lib.ai import run_completion
+from lib.ai import run_completion, status_phrase
 from lib.board_context import PINNED_PREFIX, pinned_board_block
 from lib.db import db
 from models.hub import (
@@ -63,7 +63,7 @@ async def create_session(req: CollabCreate):
         if not m:
             raise HTTPException(status_code=404, detail=f"Unknown model: {slug}")
         if m.get("status") != "ready":
-            raise HTTPException(status_code=400, detail=f"{m['name']} is {m.get('status')} right now")
+            raise HTTPException(status_code=400, detail=f"{m['name']} is {status_phrase(m)} right now")
 
     session = CollabSession(
         question=question,
@@ -132,7 +132,7 @@ async def post_turn(session_id: str):
             [
                 "This continues an earlier collaboration. Its final answer was:",
                 session.seed_answer,
-                "Build on that answer for the question above â€” keep what is right, fix or extend the rest.",
+                "Build on that answer for the question above - keep what is right, fix or extend the rest.",
                 "",
             ]
         )
@@ -146,7 +146,7 @@ async def post_turn(session_id: str):
             "correct mistakes, fill gaps, or improve the answer."
         )
     else:
-        lines.append("(no turns yet â€” you open the discussion; the other AI will critique you next.)")
+        lines.append("(no turns yet - you open the discussion; the other AI will critique you next.)")
         lines.append("")
     lines.append(
         "If the solution is now complete and correct, lead with the final answer and end with "
@@ -181,7 +181,7 @@ async def post_turn(session_id: str):
         session.status = "capped"
     session.turns_used = turn_number
     session.updated_at = utcnow()
-    # Status changes only land while the session is still running â€” a concurrent
+    # Status changes only land while the session is still running - a concurrent
     # manual stop must not be overwritten by an in-flight turn completing.
     status_set = {"turns_used": session.turns_used, "updated_at": session.updated_at}
     if session.status != "running":

@@ -1,8 +1,8 @@
-﻿"""Gateway bridge â€” point PromptPond at a real MCP gateway and proxy tools to it.
+"""Gateway bridge - point PromptPond at a real MCP gateway and proxy tools to it.
 
 The gateway speaks Streamable HTTP (JSON-RPC over POST). Each proxied call runs
 a fresh initialize handshake, then forwards the requested method with the
-session id. Unreachable gateways answer ok=false with the reason â€” honest status.
+session id. Unreachable gateways answer ok=false with the reason - honest status.
 """
 
 import json
@@ -68,7 +68,7 @@ def _parse_rpc(r: httpx.Response) -> dict:
         return r.json()
     except Exception:
         pass
-    for line in reversed(r.text.splitlines()):  # SSE â€” take the last data payload
+    for line in reversed(r.text.splitlines()):  # SSE - take the last data payload
         if line.startswith("data:"):
             try:
                 return json.loads(line[5:].strip())
